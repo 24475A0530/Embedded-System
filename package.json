@@ -1,0 +1,11 @@
+{
+  "name": "openedge-nexus-platform",
+  "version": "1.0.0",
+  "description": "Full-Stack Embedded IoT & Edge-to-Cloud Platform",
+  "main": "main.py",
+  "scripts": {
+    "start": "python main.py",
+    "build": "cd frontend && npm run build",
+    "test": "pytest tests/"
+  }
+}

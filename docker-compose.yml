@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Mosquitto MQTT Message Broker
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    container_name: openedge_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    restart: unless-stopped
+
+  # Cloud Backend Ingestion & Telemetry API
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: openedge_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MQTT_BROKER_HOST=mqtt-broker
+      - MQTT_BROKER_PORT=1883
+    depends_on:
+      - mqtt-broker
+    restart: unless-stopped
+
+  # Web Dashboard & Digital Twin
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: openedge_frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
