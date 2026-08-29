@@ -1,0 +1,59 @@
+/**
+ * @file hal_ti_crc_driver.c
+ * @brief Concrete Driver Implementation for TI_CRC (TI Hardware Accelerated CRC Computation Unit).
+ */
+
+#include "registers/hal_ti_crc_registers.h"
+#include <string.h>
+
+static hal_ti_crc_reg_map_t g_driver_ti_crc_instances[1];
+static bool g_ti_crc_state[1] = {false};
+
+bool hal_ti_crc_init(uint8_t instance_id, uint32_t flags) {
+    if (instance_id == 0 || instance_id > 1) return false;
+    uint8_t idx = instance_id - 1;
+    memset(&g_driver_ti_crc_instances[idx], 0, sizeof(hal_ti_crc_reg_map_t));
+    g_driver_ti_crc_instances[idx].DR = flags | TI_CRC_DR_EN_MSK;
+    g_ti_crc_state[idx] = true;
+    return true;
+}
+
+bool hal_ti_crc_deinit(uint8_t instance_id) {
+    if (instance_id == 0 || instance_id > 1) return false;
+    uint8_t idx = instance_id - 1;
+    g_driver_ti_crc_instances[idx].DR &= ~TI_CRC_DR_EN_MSK;
+    g_ti_crc_state[idx] = false;
+    return true;
+}
+
+bool hal_ti_crc_configure(uint8_t instance_id, uint32_t mode, uint32_t baud) {
+    if (instance_id == 0 || instance_id > 1 || !g_ti_crc_state[instance_id - 1]) return false;
+    uint8_t idx = instance_id - 1;
+    g_driver_ti_crc_instances[idx].DR = (mode & 0xFF) | ((baud & 0xFFFF) << 8);
+    return true;
+}
+
+bool hal_ti_crc_write_register(uint8_t instance_id, uint32_t reg_offset, uint32_t val) {
+    if (instance_id == 0 || instance_id > 1) return false;
+    uint32_t *base = (uint32_t *)&g_driver_ti_crc_instances[instance_id - 1];
+    if (reg_offset >= sizeof(hal_ti_crc_reg_map_t) / 4) return false;
+    base[reg_offset] = val;
+    return true;
+}
+
+uint32_t hal_ti_crc_read_register(uint8_t instance_id, uint32_t reg_offset) {
+    if (instance_id == 0 || instance_id > 1) return 0;
+    uint32_t *base = (uint32_t *)&g_driver_ti_crc_instances[instance_id - 1];
+    if (reg_offset >= sizeof(hal_ti_crc_reg_map_t) / 4) return 0;
+    return base[reg_offset];
+}
+
+uint32_t hal_ti_crc_get_status(uint8_t instance_id) {
+    if (instance_id == 0 || instance_id > 1) return 0;
+    return g_driver_ti_crc_instances[instance_id - 1].POL;
+}
+
+void hal_ti_crc_clear_irq(uint8_t instance_id, uint32_t mask) {
+    if (instance_id == 0 || instance_id > 1) return;
+    g_driver_ti_crc_instances[instance_id - 1].POL &= ~mask;
+}
